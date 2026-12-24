@@ -32,7 +32,7 @@ class FastExcelTest extends TestCase
         $file = __DIR__.'/test-dates-export.xlsx';
         (new FastExcel(clone $collection))
             ->setColumnStyles([
-                0 => (new Style())->setFormat('mm/dd/yyyy'),
+                0 => (new Style())->withFormat('mm/dd/yyyy'),
             ])
             ->export($file);
 
@@ -85,7 +85,7 @@ class FastExcelTest extends TestCase
         $file = __DIR__.'/test-cell-instances-styled.xlsx';
         (new FastExcel(clone $collection))
             ->setColumnStyles([
-                1 => (new Style())->setFontBold(),
+                1 => (new Style())->withFontBold(true),
             ])
             ->export($file);
 
@@ -515,11 +515,11 @@ class FastExcelTest extends TestCase
         $original_collection = $this->collection();
 
         $style = new Style();
-        $style->setFontBold();
-        $style->setFontSize(15);
-        $style->setFontColor(Color::BLUE);
-        $style->setShouldWrapText();
-        $style->setBackgroundColor(Color::YELLOW);
+        $style = $style->withFontBold(true);
+        $style = $style->withFontSize(15);
+        $style = $style->withFontColor(Color::BLUE);
+        $style = $style->withShouldWrapText(true);
+        $style = $style->withBackgroundColor(Color::YELLOW);
         $file = __DIR__.'/test-header-style.xlsx';
         (new FastExcel(clone $original_collection))
             ->headerStyle($style)
@@ -546,8 +546,8 @@ class FastExcelTest extends TestCase
         $file = __DIR__.'/test-header-column-styles.xlsx';
         (new FastExcel(clone $original_collection))
             ->setHeaderColumnStyles([
-                0 => (new Style())->setBackgroundColor(Color::YELLOW),
-                1 => (new Style())->setFontColor(Color::BLUE),
+                0 => (new Style())->withBackgroundColor(Color::YELLOW),
+                1 => (new Style())->withFontColor(Color::BLUE),
             ])
             ->export($file);
 
@@ -621,8 +621,10 @@ class FastExcelTest extends TestCase
         $collection = (new FastExcel())
             ->configureOptionsUsing(function ($options) {
                 if ($options instanceof Options) {
-                    $options->SHOULD_FORMAT_DATES = true;
+                    return new Options(SHOULD_FORMAT_DATES: true);
                 }
+
+                return null;
             })
             ->import(__DIR__.'/test-dates.xlsx');
 
@@ -1000,14 +1002,13 @@ class FastExcelTest extends TestCase
     private function createFileWithFormattedEmptyColumns($empty_columns = 3)
     {
         $file = $this->tempXlsx('formatted-empty');
-        $styles = array_fill(2, $empty_columns, (new Style())->setBackgroundColor(Color::YELLOW));
+        $styles = array_fill(2, $empty_columns, (new Style())->withBackgroundColor(Color::YELLOW));
 
         $writer = new \OpenSpout\Writer\XLSX\Writer();
         $writer->openToFile($file);
         foreach ([['col1', 'col2'], ['row1 col1', 'row1 col2'], ['row2 col1', 'row2 col2']] as $values) {
             $writer->addRow(\OpenSpout\Common\Entity\Row::fromValuesWithStyles(
                 array_merge($values, array_fill(2, $empty_columns, '')),
-                null,
                 $styles
             ));
         }
@@ -1029,7 +1030,7 @@ class FastExcelTest extends TestCase
     {
         $file = $this->tempXlsx('middle-empty');
         $emptyColumns = 5;
-        $styles = array_fill(2, $emptyColumns, (new Style())->setBackgroundColor(Color::YELLOW));
+        $styles = array_fill(2, $emptyColumns, (new Style())->withBackgroundColor(Color::YELLOW));
 
         $writer = new \OpenSpout\Writer\XLSX\Writer();
         $writer->openToFile($file);
@@ -1039,7 +1040,7 @@ class FastExcelTest extends TestCase
             ['row2 col1', 'row2 col2', '', '', '', '', '', 'h2'],
         ];
         foreach ($rows as $values) {
-            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValuesWithStyles($values, null, $styles));
+            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValuesWithStyles($values, $styles));
         }
         $writer->close();
 
