@@ -363,12 +363,12 @@ Add header and rows style with `headerStyle` and `rowsStyle` methods.
 ```php
 use OpenSpout\Common\Entity\Style\Style;
 
-$header_style = (new Style())->setFontBold();
+$header_style = (new Style())->withFontBold(true);
 
 $rows_style = (new Style())
-    ->setFontSize(15)
-    ->setShouldWrapText()
-    ->setBackgroundColor("EDEDED");
+    ->withFontSize(15)
+    ->withShouldWrapText(true)
+    ->withBackgroundColor("EDEDED");
 
 return (new FastExcel($list))
     ->headerStyle($header_style)
@@ -386,11 +386,22 @@ use OpenSpout\Common\Entity\Style\Style;
 
 return (new FastExcel($list))
     ->setHeaderColumnStyles([
-        0 => (new Style())->setBackgroundColor(Color::YELLOW),
-        1 => (new Style())->setFontColor(Color::BLUE),
+        0 => (new Style())->withBackgroundColor(Color::YELLOW),
+        1 => (new Style())->withFontColor(Color::BLUE),
     ])
     ->download('file.xlsx');
 ```
+
+### OpenSpout 5 compatibility
+
+This version requires PHP 8.4–8.6 and OpenSpout 5.16.1 or newer within the 5.x series.
+Styles are immutable. Use the constructor or retain the result of a `with*` method.
+A column or explicit cell style takes precedence over the row's fallback style.
+
+Most options are readonly. A `configureOptionsUsing()` callback can return a replacement
+options object for the same format, for example
+`new \OpenSpout\Reader\XLSX\Options(SHOULD_FORMAT_DATES: true)`.
+Writer column-width methods still configure the supplied options in place.
 
 ### Set column widths
 
@@ -466,7 +477,7 @@ A few things worth knowing:
   workbook rather than the sheet (and in points, not characters) and `csv` has
   no widths at all, so both are left untouched instead of being given a
   meaningless width.
-- **Wrapped columns are left alone.** A column styled with `setShouldWrapText()`
+- **Wrapped columns are left alone.** A column styled with `withShouldWrapText(true)`
   keeps its width, the same way Excel's AutoFit grows the row height instead.
 - Empty columns keep Excel's default width.
 
@@ -526,7 +537,7 @@ use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Style\Style;
 
 $users = collect([
-    ['name' => 'John', 'note' => Cell::fromValue('paid', (new Style())->setFontBold())],
+    ['name' => 'John', 'note' => Cell::fromValue('paid', (new Style())->withFontBold(true))],
     ['name' => 'Jane', 'note' => 'pending'],
 ]);
 

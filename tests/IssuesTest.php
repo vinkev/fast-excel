@@ -497,7 +497,7 @@ class IssuesTest extends TestCase
         foreach ($reader->getSheetIterator() as $sheet) {
             $rows = [];
             foreach ($sheet->getRowIterator() as $row) {
-                $rows[] = array_map(fn ($cell) => $cell->getValue(), $row->getCells());
+                $rows[] = array_map(fn ($cell) => $cell->getValue(), $row->cells);
             }
             $sheets[$sheet->getName()] = $rows;
         }
@@ -889,7 +889,7 @@ class IssuesTest extends TestCase
 
         (new FastExcel(collect([['c' => str_repeat('y', 80)]])))
             ->withoutHeaders()
-            ->rowsStyle((new Style())->setShouldWrapText())
+            ->rowsStyle((new Style())->withShouldWrapText(true))
             ->autoSizeColumns()
             ->export($file);
 

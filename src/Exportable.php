@@ -283,8 +283,7 @@ trait Exportable
         $this->auto_size_widths = [];
 
         if ($this->right_to_left && $writer instanceof Writer) {
-            $sheetView = new SheetView();
-            $sheetView->setRightToLeft(true);
+            $sheetView = new SheetView(rightToLeft: true);
             $writer->getCurrentSheet()->setSheetView($sheetView);
         }
 
@@ -311,8 +310,7 @@ trait Exportable
                 $writer->addNewSheetAndMakeItCurrent();
             }
             if ($this->right_to_left && $writer instanceof Writer) {
-                $sheetView = new SheetView();
-                $sheetView->setRightToLeft(true);
+                $sheetView = new SheetView(rightToLeft: true);
                 $writer->getCurrentSheet()->setSheetView($sheetView);
             }
         }
@@ -644,7 +642,13 @@ trait Exportable
         // Fast path: no pre-built cells and no escaping, let OpenSpout build
         // the cells from the scalar values.
         if (!$this->escape_formulas && !$this->rowHasCell($values)) {
-            return Row::fromValuesWithStyles($values, $rows_style, $column_styles);
+            if ($rows_style === null) {
+                return Row::fromValuesWithStyles($values, $column_styles);
+            }
+
+            if ($column_styles === []) {
+                return Row::fromValuesWithStyle($values, $rows_style);
+            }
         }
 
         return $this->buildRowFromCells($values, $rows_style, $column_styles);
@@ -664,9 +668,9 @@ trait Exportable
     {
         $cells = [];
         foreach ($values as $key => $value) {
-            $style = $column_styles[$key] ?? null;
+            $style = $column_styles[$key] ?? $rows_style;
             if ($value instanceof Cell) {
-                $cells[] = $value;
+                $cells[] = $value->style === null && $rows_style !== null ? $value->withStyle($rows_style) : $value;
             } elseif ($this->escape_formulas && is_string($value)) {
                 $cells[] = new StringCell($value, $style);
             } else {
@@ -674,7 +678,7 @@ trait Exportable
             }
         }
 
-        return new Row($cells, $rows_style);
+        return new Row($cells);
     }
 
     /**
@@ -713,22 +717,16 @@ trait Exportable
      */
     private function measureRow(Row $row): void
     {
-        $row_style = $row->getStyle();
-
-        foreach ($row->getCells() as $index => $cell) {
-            $cell_style = $cell->getStyle();
+        foreach ($row->cells as $index => $cell) {
+            $cell_style = $cell->style;
 
             // Excel's AutoFit leaves wrapped columns alone and grows the row
             // height instead; do the same rather than undoing the wrap.
-            if ($cell_style->shouldWrapText() || $row_style->shouldWrapText()) {
+            if ($cell_style?->shouldWrapText) {
                 continue;
             }
 
-            // A cell only carries a font of its own when one was set on it;
-            // otherwise the row's font applies, which is where headerStyle()
-            // and rowsStyle() land.
-            $font = $cell_style->shouldApplyFont() ? $cell_style : $row_style;
-            $width = $this->cellDisplayLength($cell) * $this->fontScale($font);
+            $width = $this->cellDisplayLength($cell) * $this->fontScale($cell_style);
 
             if ($width > ($this->auto_size_widths[$index] ?? 0.0)) {
                 $this->auto_size_widths[$index] = $width;
@@ -741,12 +739,12 @@ trait Exportable
      * Calibri is a few percent wider, and a larger font scales roughly with its
      * size, since column width is expressed in characters of the normal font.
      */
-    private function fontScale(Style $style): float
+    private function fontScale(?Style $style): float
     {
-        $scale = $style->isFontBold() ? 1.08 : 1.0;
+        $scale = $style?->fontBold ? 1.08 : 1.0;
 
-        if ($style->hasSetFontSize() && $style->getFontSize() > 0) {
-            $scale *= $style->getFontSize() / XlsxOptions::DEFAULT_FONT_SIZE;
+        if ($style !== null && $style->fontSize > 0) {
+            $scale *= $style->fontSize / XlsxOptions::DEFAULT_FONT_SIZE;
         }
 
         return $scale;
